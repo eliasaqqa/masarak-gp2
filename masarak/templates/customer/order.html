@@ -1,0 +1,34 @@
+{% extends "layout_app.html" %}
+{% set back = url_for('customer.orders') %}
+{% set tab = 'customer.orders' %}
+{% block page_title %}{{ o.number }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">{% endblock %}
+{% block content %}
+<div class="ride-layout">
+  {% if a %}<div id="map" class="map tall" role="img" aria-label="Live position on the map" data-a="{{ a.lat }},{{ a.lng }}" data-b="{{ b.lat }},{{ b.lng }}" data-service="{{ o.service }}"></div>{% endif %}
+  <div class="stack">
+    <div class="card stack" id="tracker" data-url="{{ url_for('api.order_progress', number=o.number) }}" data-active="{{ 'true' if p.active else 'false' }}">
+      <div class="row between"><div class="stack" style="gap:2px"><span class="small muted">{{ o.provider.name }} · {{ m.kind(o.service) }}</span><h1 id="tHead" style="font-size:var(--fs-2xl)">{{ m.STATUS_LABEL.get(p.status, p.status) if not p.active or o.service == 'hotel' else 'About ' ~ ((p.seconds_left / 60)|round(0, 'ceil')|int or 1) ~ ' min' }}</h1></div><span id="tBadge">{{ m.badge(o.status) }}</span></div>
+      {% if p.step >= 0 %}<div class="bar"><span id="tBar" style="width:{{ ((p.step + 1) / p.steps|length * 100)|round }}%"></span></div>{% endif %}
+      <ol class="steps" id="tSteps">{% for s in p.steps %}<li class="{{ 'done' if loop.index0 < p.step else 'current' if loop.index0 == p.step else '' }}">{{ m.STATUS_LABEL.get(s, s) }}</li>{% endfor %}</ol>
+    </div>
+    {% if o.service == 'ride' and o.meta.driver %}
+    <div class="card row"><div class="avatar">{{ o.meta.driver.name[:1] }}{{ o.meta.driver.name.split()[1][:1] if o.meta.driver.name.split()|length > 1 }}</div><div class="grow"><strong>{{ o.meta.driver.name }}</strong><br><span class="small muted">{{ o.meta.driver.car }} · ★ {{ o.meta.driver.rating }}</span></div><span class="badge badge-neutral num" style="font-size:var(--fs-sm)">{{ o.meta.driver.plate }}</span></div>
+    {% elif o.service == 'hotel' %}
+    <div class="card stack"><strong>{{ o.provider.name }}</strong><span class="small muted">{{ o.meta.check_in }} → {{ o.meta.check_out }} · {{ o.meta.nights }} nights · {{ o.meta.guests }} guests</span><span class="small">Show booking number <strong>{{ o.number }}</strong> at reception.</span></div>
+    {% endif %}
+    <div class="card stack small">
+      <h2>Receipt</h2>
+      {% for i in o.items %}<div class="row between"><span>{% if o.service in ('food', 'grocery') %}{{ i.quantity }} × {% endif %}{{ i.description }}</span><span class="num">{{ i.line_total|sar(2) }}</span></div>{% endfor %}
+      {% if o.delivery_fee|float %}<div class="row between muted"><span>Delivery</span><span class="num">{{ o.delivery_fee|sar(2) }}</span></div>{% endif %}
+      {% if o.service_fee|float %}<div class="row between muted"><span>Service fee</span><span class="num">{{ o.service_fee|sar(2) }}</span></div>{% endif %}
+      <hr class="divider"><div class="row between" style="font-weight:700"><span>Total</span><span class="num">{{ o.total|sar(2) }}</span></div>
+      {% for pay in o.payments %}<div class="panel stack" style="gap:2px"><span>Paid with {{ pay.method_label }}{% if pay.three_ds %} · 3-D Secure{% endif %}</span><span>Transaction <span class="num">{{ pay.gateway_txn_id or '—' }}</span> · {{ m.badge(pay.status) }}</span></div>{% endfor %}
+    </div>
+    {% if p.active and o.service != 'hotel' %}
+    <form method="post" action="{{ url_for('customer.cancel', number=o.number) }}">{{ m.csrf() }}<button class="btn btn-danger btn-block" data-confirm="Cancel this order? The full amount goes back to your Masarak wallet.">Cancel order</button></form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script>Masarak.tracking(document.getElementById("tracker"), document.getElementById("map"));</script>{% endblock %}

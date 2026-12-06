@@ -1,0 +1,16 @@
+{% extends "auth/layout.html" %}
+{% block title %}Verify your number · Masarak{% endblock %}
+{% block form %}
+<form method="post" class="stack-lg" id="otpForm" novalidate>
+  {{ m.csrf() }}
+  <div class="row"><a class="icon-btn" href="{{ url_for('auth.login') }}" aria-label="Back">{{ m.icon('back', 22) }}</a><h2>Verify your number</h2></div>
+  <p class="muted">Enter the 6-digit code sent by SMS to <bdi class="num">{{ phone }}</bdi>.</p>
+  <fieldset class="otp" style="border:0;padding:0;margin:0"><legend class="sr-only">Verification code</legend>
+    {% for i in range(6) %}<input name="d" inputmode="numeric" maxlength="1" aria-label="Digit {{ i + 1 }}" autocomplete="{{ 'one-time-code' if i == 0 else 'off' }}">{% endfor %}
+  </fieldset>
+  <p class="xs muted">SMS sandbox: the code is <span class="kbd">{{ sandbox }}</span>.</p>
+  <div class="note note-brand">{{ m.icon('shield', 20) }}<span>Your data is encrypted (TLS) and never shared without your consent.</span></div>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  <button class="btn btn-primary btn-block">Verify and continue</button>
+</form>
+{% endblock %}

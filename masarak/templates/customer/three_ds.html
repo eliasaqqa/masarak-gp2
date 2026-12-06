@@ -1,0 +1,20 @@
+{% extends "layout_app.html" %}
+{% set back = url_for('customer.checkout') if p.purpose == 'order' else url_for('customer.wallet') %}
+{% block page_title %}Verify payment{% endblock %}
+{% block view_class %}narrow{% endblock %}
+{% block content %}
+<form method="post" class="card stack-lg" novalidate>
+  {{ m.csrf() }}
+  <div class="row between"><h1 style="font-size:var(--fs-xl)">Verify with your bank</h1><span class="badge badge-info">3-D Secure</span></div>
+  <p class="muted">Your bank sent a one-time password to your phone for <strong>{{ p.amount|sar(2) }}</strong> to Masarak.</p>
+  <div class="panel small">{{ 'Order payment' if p.purpose == 'order' else 'Wallet top-up' }} · {{ p.method_label }} · ref <span class="num">{{ p.reference }}</span></div>
+  {% if p.status == 'requires_3ds' %}
+  <div class="field"><label for="otp">One-time password</label><input class="input num" id="otp" name="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" autofocus></div>
+  <p class="xs muted">Payment sandbox: the code is <span class="kbd">{{ config.SANDBOX_BANK_OTP }}</span>.</p>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  <button class="btn btn-primary btn-block">Confirm payment</button>
+  {% else %}
+  <p>{{ m.badge(p.status) }} This payment is already {{ p.status }}.</p>
+  {% endif %}
+</form>
+{% endblock %}

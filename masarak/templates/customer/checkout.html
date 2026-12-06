@@ -1,0 +1,48 @@
+{% extends "layout_app.html" %}
+{% set back = url_for('customer.home') %}
+{% block page_title %}Checkout{% endblock %}
+{% block content %}
+{% if not cart %}
+<div class="empty">{{ m.icon('cart', 40) }}<h2>Your cart is empty</h2><p class="small">Choose a service to start an order.</p><a class="btn btn-primary" href="{{ url_for('customer.home') }}">Go to home</a></div>
+{% else %}
+<h1>Checkout</h1>
+<form method="post" class="two-col">
+  {{ m.csrf() }}
+  <div class="stack">
+    <div class="card stack">
+      <div class="row between"><h2>{{ cart.provider }}</h2><span class="badge badge-neutral">{{ m.kind(cart.service) }}</span></div>
+      {% for i in cart['items'] %}<div class="row between small"><span>{% if cart.service in ('food', 'grocery') %}<span class="num">{{ i.qty }} ×</span> {% endif %}{{ i.name }}</span><span class="num">{{ (i.price|float * i.qty)|sar(2) }}</span></div>{% endfor %}
+    </div>
+    {% if cart.service == 'ride' %}
+    <div class="card stack"><h2>Trip</h2>
+      <span class="row small"><span class="pin pin-a" style="width:14px;height:14px;border-width:3px"></span>{{ a.name }}</span>
+      <span class="row small"><span class="pin pin-b" style="width:14px;height:14px;border-width:3px"></span>{{ b.name }}</span>
+      <span class="small muted">{{ cart.meta.km }} km · ~{{ cart.meta.minutes }} min{% if cart.meta.scheduled %} · scheduled for {{ cart.meta.scheduled.replace('T', ' ') }}{% endif %}</span></div>
+    {% elif cart.service == 'hotel' %}
+    <div class="card stack"><h2>Your stay</h2><span class="small">{{ cart.meta.check_in }} → {{ cart.meta.check_out }} · {{ cart.meta.nights }} nights · {{ cart.meta.guests }} guests</span></div>
+    {% else %}
+    <div class="card stack"><h2>Deliver to</h2>
+      <label for="address" class="sr-only">Deliver to</label>
+      <select class="select" id="address" name="address">{% for p in places %}<option value="{{ p.code }}" {% if p.id == home.id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select>
+      <label for="note" class="sr-only">Address details</label><input class="input" id="note" name="note" placeholder="Building, floor, apartment (optional)"></div>
+    {% endif %}
+  </div>
+  <div class="stack sticky-col">
+    <fieldset class="card stack" style="margin:0"><legend class="sr-only">Pay with</legend><h2>Pay with</h2>
+      {% for c in cards %}<label class="radio-card"><input type="radio" name="method" value="card:{{ c.id }}" {% if loop.first %}checked{% endif %}><span class="grow">{{ c.label }}</span><span class="xs muted">3-D Secure</span></label>{% endfor %}
+      <label class="radio-card"><input type="radio" name="method" value="apple_pay" {% if not cards %}checked{% endif %}><span class="grow">Apple Pay</span></label>
+      <label class="radio-card"><input type="radio" name="method" value="wallet"><span class="grow">Masarak wallet</span><span class="small muted num">{{ wallet.balance|sar(2) }}</span></label>
+    </fieldset>
+    <div class="card stack small">
+      <div class="row between"><span>Subtotal</span><span class="num">{{ totals.subtotal|sar(2) }}</span></div>
+      {% if totals.delivery %}<div class="row between muted"><span>Delivery</span><span class="num">{{ totals.delivery|sar(2) }}</span></div>{% endif %}
+      {% if totals.service %}<div class="row between muted"><span>Service fee</span><span class="num">{{ totals.service|sar(2) }}</span></div>{% endif %}
+      <hr class="divider"><div class="row between" style="font-size:var(--fs-lg);font-weight:700"><span>Total (incl. VAT)</span><span class="num">{{ totals.total|sar(2) }}</span></div>
+    </div>
+    <div class="note note-brand">{{ m.icon('lock', 20) }}<span>Card payments are confirmed by your bank (3-D Secure). Masarak stores only a gateway token, never your card number.</span></div>
+    <button class="btn btn-primary btn-block">Pay {{ totals.total|sar(2) }}</button>
+    <button class="btn btn-ghost" name="action" value="clear" formnovalidate data-confirm="Empty your cart?">Empty cart</button>
+  </div>
+</form>
+{% endif %}
+{% endblock %}

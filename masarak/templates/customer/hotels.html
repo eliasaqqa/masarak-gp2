@@ -1,0 +1,35 @@
+{% extends "layout_app.html" %}
+{% set back = url_for('customer.home') %}
+{% block page_title %}Hotels{% endblock %}
+{% block content %}
+<h1>Hotels in Riyadh</h1>
+<form class="card grid" method="get" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));align-items:end">
+  <div class="field"><label for="near">Near</label><select class="select" id="near" name="near">{% for p in places %}<option value="{{ p.code }}" {% if p.code == near %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="check_in">Check-in</label><input class="input" type="date" id="check_in" name="check_in" min="{{ today }}" value="{{ check_in }}"></div>
+  <div class="field"><label for="check_out">Check-out</label><input class="input" type="date" id="check_out" name="check_out" value="{{ check_out }}"></div>
+  <div class="field"><label for="guests">Guests</label><select class="select" id="guests" name="guests">{% for n in range(1, 5) %}<option {% if n == guests %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="max_price">Max per night: <span class="num" id="maxV">{{ max_price|sar }}</span></label><input type="range" id="max_price" name="max_price" min="200" max="1000" step="10" value="{{ max_price }}" oninput="document.getElementById('maxV').textContent='SAR '+this.value"></div>
+  <input type="hidden" name="sort" value="{{ sort }}">
+  <button class="btn btn-primary">Search</button>
+</form>
+<div class="row between" style="flex-wrap:wrap"><span class="small muted">{% if nights > 0 %}{{ rows|length }} hotels · {{ nights }} nights{% endif %}</span>
+  <div class="segmented">{% for k, label in [('match','Best match'),('price','Lowest price'),('rating','Top rated'),('distance','Closest')] %}
+    <a href="{{ url_for('customer.hotels', near=near, check_in=check_in, check_out=check_out, guests=guests, max_price=max_price, sort=k) }}"><button type="button" tabindex="-1" aria-pressed="{{ 'true' if k == sort else 'false' }}">{{ label }}</button></a>{% endfor %}</div></div>
+{% if nights < 1 %}<p class="error">Check-out must be after check-in.</p>{% endif %}
+<div class="grid-wide">
+  {% for h in rows %}
+  <article class="card rec-card {% if best and h.hotel.id == best.hotel.id %}selected{% endif %}" style="padding:0">
+    <div class="cover" style="background:{{ h.hotel.tint }};height:120px">{% if best and h.hotel.id == best.hotel.id %}<span class="badge badge-brand">AI pick · best match</span>{% endif %}</div>
+    <div class="body">
+      <div class="row between"><strong>{{ h.hotel.name }}</strong><span class="small">{{ m.stars(h.rating) }}</span></div>
+      <span class="small muted">{{ h.hotel.area }} · {{ '%.1f'|format(h.distance) }} km</span>
+      <span class="small">{% if h.hotel.free_cancellation %}<span style="color:var(--good);font-weight:600">Free cancellation</span>{% endif %}{% if h.hotel.free_cancellation and h.hotel.breakfast %} · {% endif %}{% if h.hotel.breakfast %}Breakfast included{% endif %}</span>
+      <form method="post" class="row between" style="margin-top:8px">{{ m.csrf() }}
+        <input type="hidden" name="hotel" value="{{ h.hotel.id }}"><input type="hidden" name="check_in" value="{{ check_in }}"><input type="hidden" name="check_out" value="{{ check_out }}"><input type="hidden" name="guests" value="{{ guests }}">
+        <span><span class="price" style="font-size:var(--fs-lg)">{{ h.price|sar }}</span> <span class="xs muted">per night</span></span>
+        <button class="btn btn-primary btn-sm">Book · {{ (h.price * nights)|sar }}</button></form>
+    </div>
+  </article>
+  {% else %}{% if nights > 0 %}<div class="empty">No hotels under this price. Raise the maximum price.</div>{% endif %}{% endfor %}
+</div>
+{% endblock %}

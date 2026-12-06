@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% set nav = [('customer.home','home','Home'),('customer.orders','orders','Orders'),('customer.assistant','chat','Assistant'),('customer.wallet','wallet','Wallet'),('customer.profile','user','Profile')] %}
+{% set services = [('customer.ride','car','Rides'),('customer.food','food','Food'),('customer.grocery','cart','Grocery'),('customer.hotels','bed','Hotels')] %}
+{% set logo %}<img src="{{ url_for('static', filename='images/logo.jpeg') }}" alt="Masarak" style="height: 45px; width: auto; object-fit: contain;">{% endset %}
+{% block title %}{% block page_title %}{% endblock %} · Masarak{% endblock %}
+{% block body %}
+<div class="app-shell">
+  <nav class="side-nav" aria-label="Main">
+    <div class="logo">{{ logo }}Masarak</div>
+    {% for ep, ic, label in nav %}<a href="{{ url_for(ep) }}" {% if request.endpoint == ep or (tab is defined and tab == ep) %}aria-current="page"{% endif %}>{{ m.icon(ic, 22) }}<span>{{ label }}</span></a>{% endfor %}
+    <div class="section-label">Services</div>
+    {% for ep, ic, label in services %}<a href="{{ url_for(ep) }}" {% if request.endpoint == ep %}aria-current="page"{% endif %}>{{ m.icon(ic, 22) }}<span>{{ label }}</span></a>{% endfor %}
+  </nav>
+  <div class="main">
+    <header class="topbar"><div class="topbar-inner">
+      {% if back is defined %}<a class="icon-btn" href="{{ back }}" aria-label="Back">{{ m.icon('back', 22) }}</a><h1>{{ self.page_title() }}</h1>
+      {% else %}<span class="brand-mini">{{ logo }}Masarak</span>{% endif %}
+      {% if cart_count %}<a class="icon-btn cart-btn" href="{{ url_for('customer.checkout') }}" aria-label="Cart, {{ cart_count }} items">{{ m.icon('cart', 20) }}<span class="count">{{ cart_count }}</span></a>{% endif %}
+      <form method="post" action="{{ url_for('auth.logout') }}" class="inline">{{ m.csrf() }}<button class="btn btn-sm btn-ghost" title="Sign out">{{ m.icon('logout', 18) }}<span class="sr-only">Sign out</span></button></form>
+    </div></header>
+    <main id="view" class="view {% block view_class %}{% endblock %}">
+      {{ m.flashes() }}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+  <nav class="tabbar" aria-label="Main">
+    {% for ep, ic, label in nav %}<a href="{{ url_for(ep) }}" {% if request.endpoint == ep or (tab is defined and tab == ep) %}aria-current="page"{% endif %}>{{ m.icon(ic, 24) }}{{ label }}</a>{% endfor %}
+  </nav>
+</div>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "layout_app.html" %}
+{% block page_title %}Profile{% endblock %}
+{% block content %}
+<h1>Profile</h1>
+<form method="post" class="two-col">
+  {{ m.csrf() }}
+  <div class="stack">
+    <div class="card row"><div class="avatar" style="width:60px;height:60px;font-size:var(--fs-xl)">{{ u.initials }}</div><div class="grow"><strong style="font-size:var(--fs-lg)">{{ u.full_name }}</strong><br><span class="small muted">{{ u.email }}</span></div></div>
+    <section class="card stack"><h2>Personal details</h2>
+      <div class="field"><label for="name">Full name</label><input class="input" id="name" name="name" value="{{ u.full_name }}"></div>
+      <div class="field"><label for="phone">Phone number</label><input class="input" id="phone" name="phone" type="tel" value="{{ u.phone or '' }}"></div>
+    </section>
+    <section class="card stack"><h2>Recommendation preferences</h2><p class="small muted">The AI uses these to rank restaurants and hotels for you.</p>
+      <span class="label">Food you like</span>
+      <div class="row-wrap">{% for k, label in cuisines %}<label class="chip"><input type="checkbox" name="cuisines" value="{{ k }}" {% if k in (u.prefs.cuisines or []) %}checked{% endif %} style="accent-color:var(--brand)">{{ label }}</label>{% endfor %}</div>
+      <div class="field"><label for="budget">Budget</label><select class="select" id="budget" name="budget">{% for k, label in [('low','Low'),('mid','Medium'),('high','High')] %}<option value="{{ k }}" {% if u.prefs.budget == k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="home">Home location</label><select class="select" id="home" name="home">{% for p in places %}<option value="{{ p.code }}" {% if u.prefs.home and p.id == u.prefs.home.id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></div>
+    </section>
+  </div>
+  <div class="stack">
+    <section class="card stack"><h2>Settings</h2>
+      <label class="check"><span>Personalised recommendations</span><input type="checkbox" name="personalised" value="1" {% if u.prefs.personalised %}checked{% endif %}></label>
+      <label class="check"><span>Push notifications</span><input type="checkbox" name="notifications" value="1" {% if u.prefs.notifications %}checked{% endif %}></label>
+    </section>
+    <button class="btn btn-primary btn-block">Save changes</button>
+  </div>
+</form>
+<form method="post" action="{{ url_for('auth.logout') }}">{{ m.csrf() }}<button class="btn btn-danger">{{ m.icon('logout', 18) }}Sign out</button></form>
+{% endblock %}

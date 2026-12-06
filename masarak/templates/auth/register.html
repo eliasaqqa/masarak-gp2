@@ -1,0 +1,15 @@
+{% extends "auth/layout.html" %}
+{% block title %}Create an account · Masarak{% endblock %}
+{% block form %}
+<form method="post" class="stack" novalidate>
+  {{ m.csrf() }}
+  <div class="row"><a class="icon-btn" href="{{ url_for('auth.login') }}" aria-label="Back">{{ m.icon('back', 22) }}</a><h2>Create an account</h2></div>
+  <div class="field"><label for="name">Full name</label><input class="input" id="name" name="name" autocomplete="name" value="{{ form.get('name', '') }}"></div>
+  <div class="field"><label for="email">Email</label><input class="input" id="email" name="email" type="email" autocomplete="email" value="{{ form.get('email', '') }}"></div>
+  <div class="field"><label for="phone">Phone number</label><input class="input" id="phone" name="phone" type="tel" autocomplete="tel" placeholder="+9665XXXXXXXX" value="{{ form.get('phone', '') }}"></div>
+  <div class="field"><label for="password">Password</label><input class="input" id="password" name="password" type="password" autocomplete="new-password"><span class="xs muted">At least 8 characters</span></div>
+  <label class="check small"><span>I agree to the terms and the privacy policy</span><input type="checkbox" name="terms" value="1"></label>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  <button class="btn btn-primary btn-block">Continue</button>
+</form>
+{% endblock %}

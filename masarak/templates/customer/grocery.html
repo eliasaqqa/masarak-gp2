@@ -1,0 +1,73 @@
+{% extends "layout_app.html" %}
+{% set back = url_for('customer.home') %}
+{% block page_title %}Grocery{% endblock %}
+{% block content %}
+<div class="stack" style="gap:4px"><h1>My basket</h1><p class="muted small">Store prices from the last scraping run, plus live prices from Ninja.</p></div>
+<div class="two-col">
+  <section class="stack">
+    <div class="row between"><h2>{{ cmp.count }} items</h2></div>
+    <div class="list">
+      {% for code, qty in basket.items() if qty > 0 %}{% set p = cmp.products.get(code) %}{% if p %}
+      <div class="list-row"><span class="grow">{{ p.name }}</span>
+        <div class="qty">
+          <form method="post" class="inline">{{ m.csrf() }}<input type="hidden" name="product" value="{{ code }}"><input type="hidden" name="action" value="remove"><input type="hidden" name="store" value="{{ chosen }}"><button aria-label="Remove one {{ p.name }}">{{ m.icon('minus', 18) }}</button></form>
+          <span>{{ qty }}</span>
+          <form method="post" class="inline">{{ m.csrf() }}<input type="hidden" name="product" value="{{ code }}"><input type="hidden" name="action" value="add"><input type="hidden" name="store" value="{{ chosen }}"><button class="add" aria-label="Add one {{ p.name }}">{{ m.icon('plus', 18) }}</button></form>
+        </div></div>
+      {% endif %}{% else %}<div class="empty">Your basket is empty. Add products below to compare prices.</div>{% endfor %}
+    </div>
+    <details class="card"><summary>Add products</summary>
+      <div class="list" style="margin-top:12px">
+        {% for p in products %}<form method="post" class="list-row">{{ m.csrf() }}<input type="hidden" name="product" value="{{ p.code }}"><input type="hidden" name="action" value="add"><input type="hidden" name="store" value="{{ chosen }}"><span class="grow">{{ p.name }}</span><button class="btn btn-sm">{{ 'In basket (' ~ basket[p.code] ~ ')' if basket.get(p.code) else 'Add' }}</button></form>{% endfor %}
+      </div>
+    </details>
+  </section>
+
+  <section class="stack sticky-col">
+    <h2>Compare stores</h2>
+    {% if cmp.stores %}
+    <div class="store-cards" style="grid-template-columns:repeat({{ [cmp.stores|length, 3]|min }},minmax(0,1fr))">
+      {% set cheapest = cmp.stores[0] %}
+      {% for s in cmp.stores %}
+      <a class="card stack {% if s.store.id == chosen %}selected{% endif %}" style="gap:2px;text-decoration:none;color:inherit" href="{{ url_for('customer.grocery', store=s.store.id) }}">
+        <span class="small" style="font-weight:600">{{ s.store.name }}{% if s.store.source == 'scraped' and s.store.code == 'ninja' %} <span class="src-badge src-ninja">live</span>{% endif %}</span>
+        <span class="price" style="font-size:var(--fs-lg)">{{ s.total|sar(2) }}</span>
+        <span class="xs" style="{{ 'color:var(--good);font-weight:700' if loop.first else 'color:var(--muted)' }}">{% if s.missing %}{{ s.missing }} missing{% elif loop.first %}Cheapest{% else %}+ {{ (s.total - cheapest.total)|sar(2) }}{% endif %}</span>
+      </a>
+      {% endfor %}
+    </div>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Item</th>{% for s in cmp.stores %}<th class="t-end">{{ s.store.name }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for code, qty in basket.items() if qty > 0 and cmp.products.get(code) %}
+        <tr><td>{{ cmp.products[code].name }}{% if qty > 1 %} <span class="muted">× {{ qty }}</span>{% endif %}</td>
+          {% for s in cmp.stores %}{% set line = (s.lines|selectattr('product.code', 'equalto', code)|list) %}
+          <td class="t-end {% if cmp.cheapest.get(code) == s.store.id %}cell-best{% endif %}">{{ '%.2f'|format(line[0].line) if line else '—' }}</td>{% endfor %}</tr>
+        {% endfor %}
+        <tr><td class="muted">Delivery</td>{% for s in cmp.stores %}<td class="t-end muted">{{ '%.2f'|format(s.delivery) }}</td>{% endfor %}</tr>
+      </tbody></table></div>
+    {% if cmp.split.stores|length > 1 %}
+    {% set saving = cheapest.total - cmp.split.total %}
+    <div class="note note-sand">{{ m.icon('spark', 20) }}<span>
+      {% if saving > 0.5 %}Splitting the basket between {{ cmp.split.stores|map(attribute='name')|join(' + ') }} saves {{ saving|sar(2) }} after delivery fees.
+      {% else %}Buying each item at its cheapest store needs {{ cmp.split.stores|length }} deliveries and costs {{ (-saving if saving < 0 else 0)|sar(2) }} more. One store is better.{% endif %}</span></div>
+    {% endif %}
+    {% if selected %}
+    <form method="post">{{ m.csrf() }}<input type="hidden" name="action" value="order"><input type="hidden" name="store" value="{{ selected.store.id }}">
+      <button class="btn btn-primary btn-block" {% if selected.below_min or selected.missing %}disabled{% endif %}>Order from {{ selected.store.name }} · {{ selected.total|sar(2) }}</button></form>
+    {% if selected.below_min %}<p class="error small">{{ selected.store.name }} needs a minimum order of {{ selected.store.min_order|sar }}.</p>{% endif %}
+    {% if selected.missing %}<p class="error small">{{ selected.store.name }} has no price for {{ selected.missing }} item(s) in your basket.</p>{% endif %}
+    {% endif %}
+    {% endif %}
+  </section>
+</div>
+
+<section class="live-panel" id="live" data-kind="grocery">
+  <div class="row between" style="flex-wrap:wrap"><h2 class="row" style="gap:8px"><span class="live-dot" aria-hidden="true"></span>Live on Ninja</h2>
+    <form class="row" id="liveForm" style="gap:8px"><label for="liveQ" class="sr-only">Product</label><input class="input" id="liveQ" value="milk" style="min-height:40px;width:180px"><button class="btn btn-sm">Search</button></form></div>
+  <span class="small muted" id="liveStatus"></span>
+  <div class="table-wrap" id="liveTable" hidden><table class="table"><thead><tr><th>Product</th><th>Matched to</th><th class="t-end">Price</th><th>Source</th></tr></thead><tbody></tbody></table></div>
+  <p class="xs muted">Prices read from public Ninja pages that robots.txt allows. Products matched with high confidence also update the Ninja column above.</p>
+</section>
+{% endblock %}
+{% block scripts %}<script>Masarak.livePrices(document.getElementById("live"));</script>{% endblock %}

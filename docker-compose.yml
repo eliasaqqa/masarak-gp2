@@ -1,0 +1,26 @@
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: masarak
+      MYSQL_USER: masarak
+      MYSQL_PASSWORD: masarak
+      MYSQL_ROOT_PASSWORD: rootpass
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    ports: ["3306:3306"]
+    volumes: [mysql-data:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-umasarak", "-pmasarak"]
+      interval: 5s
+      retries: 20
+  web:
+    build: .
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      DATABASE_URL: mysql+pymysql://masarak:masarak@db:3306/masarak?charset=utf8mb4
+      SECRET_KEY: change-me
+      SCRAPER_SCHEDULE_ENABLED: "0"
+    ports: ["5000:5000"]
+volumes:
+  mysql-data:

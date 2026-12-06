@@ -1,0 +1,29 @@
+{% extends "layout_admin.html" %}
+{% block page_title %}Overview{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Overview</h1><p class="muted small">Last 14 days · sandbox payments</p></div></div>
+{% set delta = ((n_orders - prev) / prev * 100)|round|int if prev else None %}
+<div class="kpis">
+  <div class="kpi-card"><span class="label">Orders</span><span class="value">{{ '{:,}'.format(n_orders) }}</span>{% if delta is not none %}<span class="{{ 'delta-up' if delta >= 0 else 'delta-down' }}">{{ '+' if delta >= 0 }}{{ delta }}% vs previous 14 days</span>{% endif %}</div>
+  <div class="kpi-card"><span class="label">Payments (sandbox)</span><span class="value">{{ revenue|sar(0) }}</span><span class="small muted">{{ '%.1f'|format(approval) }}% approved</span></div>
+  <div class="kpi-card"><span class="label">Customers who ordered</span><span class="value">{{ customers }}</span><span class="small muted">of {{ n_customers }} registered customers</span></div>
+  <div class="kpi-card"><span class="label">Last scraping run</span>{% if runs %}<span class="value" style="font-size:var(--fs-lg)">{{ runs[0].source.name }}</span>{{ m.badge(runs[0].status) }}{% else %}<span class="value" style="font-size:var(--fs-lg)">None yet</span><a class="small" href="{{ url_for('admin.scraping') }}">Set up scraping</a>{% endif %}</div>
+</div>
+<div class="panels split">
+  <section class="card stack wide"><div class="row between"><h2>Orders per day</h2><span class="small muted"><span class="dot" style="background:var(--sand)"></span> Today</span></div>
+    <div class="chart-bars" role="img" aria-label="Orders per day over the last 14 days">
+      {% for d in per_day %}<span class="{{ 'today' if loop.last }}" style="height:{{ (d.count / max_day * 100)|round }}%" title="{{ d.day.strftime('%d %b') }}: {{ d.count }} orders"></span>{% endfor %}
+    </div>
+    <div class="chart-labels">{% for d in per_day %}<span>{{ d.day.strftime('%d') if loop.index0 % 2 == 0 or loop.last else '' }}</span>{% endfor %}</div>
+    <p class="xs muted">Highest day: {{ max_day }} orders.</p>
+  </section>
+  <section class="card stack"><h2>Orders by service</h2>
+    {% set mx = [by_service.values()|max, 1]|max %}
+    {% for k, v in by_service.items() %}<div class="hbar"><span>{{ m.kind(k) }}</span><div class="bar"><span style="width:{{ (v / mx * 100)|round }}%"></span></div><span class="num t-end">{{ ((v / [n_orders, 1]|max) * 100)|round|int }}%</span></div>{% endfor %}
+  </section>
+</div>
+<section class="card stack"><div class="row between"><h2>Latest orders</h2><a class="small" href="{{ url_for('admin.orders') }}">See all</a></div>
+  <div class="table-wrap" style="border:0"><table class="table"><thead><tr><th>Order</th><th>Customer</th><th>Service</th><th class="t-end">Amount</th><th>Status</th></tr></thead><tbody>
+    {% for o in latest %}<tr><td><a href="{{ url_for('admin.orders', sel=o.number) }}">{{ o.number }}</a></td><td>{{ o.user.full_name }}</td><td>{{ m.kind(o.service) }}</td><td class="t-end">{{ o.total|sar(2) }}</td><td>{{ m.badge(o.status) }}</td></tr>{% endfor %}
+  </tbody></table></div></section>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "layout_admin.html" %}
+{% block page_title %}Providers{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Providers</h1><p class="muted small">Hiding a provider removes it from the customer app immediately.</p></div></div>
+{% set cats = [('', 'All'), ('restaurant', 'Restaurants'), ('grocery_store', 'Grocery stores'), ('ride', 'Rides'), ('hotel', 'Hotels')] %}
+<div class="row-wrap">{% for k, label in cats %}<a class="chip {{ 'active' if k == cat }}" href="{{ url_for('admin.providers', cat=k) }}">{{ label }} ({{ counts.get(k, counts.values()|sum) if k else counts.values()|sum }})</a>{% endfor %}</div>
+<div class="table-wrap"><table class="table">
+  <thead><tr><th>Provider</th><th>Category</th><th>Data source</th><th>Details</th><th>Visible in app</th></tr></thead>
+  <tbody>{% for p in rows %}
+  <tr><td><strong>{{ p.name }}</strong><br><span class="xs muted">{{ p.name_ar }}</span></td><td>{{ p.category.replace('_', ' ')|capitalize }}</td>
+    <td><span class="badge {{ {'scraped':'badge-info','openstreetmap':'badge-good','simulated_api':'badge-warn'}.get(p.source, 'badge-neutral') }}">{{ {'scraped':'Scraped','openstreetmap':'OpenStreetMap','simulated_api':'Simulated API','partner':'Partner'}[p.source] }}</span></td>
+    <td class="small">{% if p.category == 'restaurant' %}{{ p.menu|length }} menu items · {{ p.cuisine }}{% elif p.category == 'grocery_store' %}min order {{ p.min_order|sar }} · delivery {{ p.delivery_fee|sar }}{% elif p.category == 'ride' %}{{ p.vehicle_class }} · {{ p.base_fare|sar }} + {{ p.per_km }}/km{% else %}{{ p.area }} · {{ p.price_night|sar }}/night{% endif %}</td>
+    <td><form method="post" class="row" style="gap:8px">{{ m.csrf() }}<input type="hidden" name="provider" value="{{ p.id }}"><input type="hidden" name="cat" value="{{ cat }}">
+      <button class="btn btn-sm {{ 'btn-primary' if not p.is_visible }}" name="visible" value="{{ '0' if p.is_visible else '1' }}">{{ 'Hide' if p.is_visible else 'Show' }}</button>
+      <span class="small {{ 'muted' if not p.is_visible }}">{{ 'Shown' if p.is_visible else 'Hidden' }}</span></form></td></tr>
+  {% endfor %}</tbody></table></div>
+{% endblock %}

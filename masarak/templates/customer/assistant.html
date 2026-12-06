@@ -1,0 +1,20 @@
+{% extends "layout_app.html" %}
+{% block page_title %}Assistant{% endblock %}
+{% block view_class %}narrow{% endblock %}
+{% block content %}
+<div class="row"><span class="avatar" style="background:var(--brand);color:#FFFFFF">{{ m.icon('spark', 22) }}</span><div><h1 style="font-size:var(--fs-xl)">Masarak AI</h1><span class="small muted">Arabic and English · compares and books for you</span></div>
+  <button class="btn btn-sm btn-ghost" id="clearChat" style="margin-inline-start:auto">Clear</button></div>
+<div class="chat" id="chat" aria-live="polite">
+  <div class="bubble bot"><span>Hi! I can compare rides, food, groceries and hotels in Riyadh and open the right page for you.</span>
+    <div class="row-wrap">{% for s in ['Cheapest ride to the airport', 'Kabsa near me', 'Hotel near Diriyah', 'Compare my grocery basket', 'أرخص مشوار للمطار'] %}<button class="btn btn-sm" data-say="{{ s }}">{{ s }}</button>{% endfor %}</div></div>
+  {% for msg in msgs %}
+    {% if msg.role == 'user' %}<div class="bubble me" dir="auto">{{ msg.content }}</div>
+    {% else %}<div class="bubble bot" dir="auto"><span>{{ msg.content }}</span>
+      {% if msg.payload and msg.payload.list %}<div class="stack" style="gap:6px">{% for x in msg.payload.list %}<div class="opt"><span>{{ x.label }}</span><span class="num">{{ x.value }}</span></div>{% endfor %}</div>{% endif %}
+      {% if msg.payload and msg.payload.actions %}<div class="row-wrap">{% for a in msg.payload.actions %}{% if a.url %}<a class="btn btn-sm {{ 'btn-primary' if loop.first }}" href="{{ a.url }}">{{ a.label }}</a>{% else %}<button class="btn btn-sm" data-say="{{ a.say }}">{{ a.label }}</button>{% endif %}{% endfor %}</div>{% endif %}
+    </div>{% endif %}
+  {% endfor %}
+</div>
+<form class="composer" id="composer"><label for="msg" class="sr-only">Message</label><input id="msg" autocomplete="off" placeholder="Ask anything…"><button class="icon-btn" style="background:var(--brand);color:#FFFFFF;border-color:var(--brand)" aria-label="Send">{{ m.icon('send', 20) }}</button></form>
+{% endblock %}
+{% block scripts %}<script>Masarak.assistant();</script>{% endblock %}

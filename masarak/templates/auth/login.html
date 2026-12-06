@@ -1,0 +1,15 @@
+{% extends "auth/layout.html" %}
+{% block title %}Sign in · Masarak{% endblock %}
+{% block form %}
+<form method="post" class="stack-lg" novalidate>
+  {{ m.csrf() }}
+  <h2>Sign in</h2>
+  <div class="field"><label for="identifier">Email or phone number</label><input class="input" id="identifier" name="identifier" autocomplete="username" value="{{ request.form.get('identifier', '') }}" required></div>
+  <div class="field"><label for="password">Password</label><input class="input" id="password" name="password" type="password" autocomplete="current-password" required></div>
+  <p class="xs muted">Demo: <span class="kbd">sara@example.com</span> / <span class="kbd">masarak123</span> · admin: <span class="kbd">admin@masarak.sa</span> / <span class="kbd">admin123</span></p>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  <button class="btn btn-primary btn-block">Sign in</button>
+  <div class="or">or</div>
+  <a class="btn btn-block" href="{{ url_for('auth.register') }}">Create an account</a>
+</form>
+{% endblock %}

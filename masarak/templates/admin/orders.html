@@ -1,0 +1,48 @@
+{% extends "layout_admin.html" %}
+{% block page_title %}Orders & payments{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Orders &amp; payments</h1><p class="muted small">All bookings and sandbox transactions (3-D Secure + OTP)</p></div></div>
+<form class="toolbar" method="get">
+  <label class="search" for="q">{{ m.icon('search', 18) }}<input id="q" name="q" type="search" value="{{ q }}" placeholder="Order number or customer"></label>
+  <label class="sr-only" for="service">Service</label><select class="select" id="service" name="service" onchange="this.form.submit()"><option value="">All services</option>{% for s in ('food','ride','grocery','hotel') %}<option value="{{ s }}" {% if s == service %}selected{% endif %}>{{ m.kind(s) }}</option>{% endfor %}</select>
+  <label class="sr-only" for="pay">Payment status</label><select class="select" id="pay" name="pay" onchange="this.form.submit()"><option value="">All payment statuses</option>{% for s in ('approved','failed','refunded') %}<option value="{{ s }}" {% if s == pay %}selected{% endif %}>{{ s|capitalize }}</option>{% endfor %}</select>
+  <button class="btn">Search</button>
+</form>
+<div class="split-view">
+  <div class="stack">
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Order</th><th>Customer</th><th>Provider</th><th class="t-end">Amount</th><th>Status</th></tr></thead>
+      <tbody>{% for o in page.items %}
+        <tr class="clickable {{ 'active' if sel and o.id == sel.id }}"><td><a href="{{ url_for('admin.orders', q=q, service=service, pay=pay, page=page.page, sel=o.number) }}"><strong>{{ o.number }}</strong></a><br><span class="xs muted">{{ o.created_at|dt('%d %b · %H:%M') }}</span></td>
+          <td>{{ o.user.full_name }}</td><td>{{ o.provider.name }}</td><td class="t-end">{{ o.total|sar(2) }}</td><td>{{ m.badge(o.status) }}</td></tr>
+      {% else %}<tr><td colspan="5"><div class="empty">No orders match these filters.</div></td></tr>{% endfor %}</tbody></table></div>
+    <div class="pager"><span>Page {{ page.page }} of {{ page.pages or 1 }} · {{ page.total }} orders</span><span class="row">
+      {% if page.has_prev %}<a class="btn btn-sm" href="{{ url_for('admin.orders', q=q, service=service, pay=pay, page=page.prev_num) }}">Previous</a>{% endif %}
+      {% if page.has_next %}<a class="btn btn-sm" href="{{ url_for('admin.orders', q=q, service=service, pay=pay, page=page.next_num) }}">Next</a>{% endif %}</span></div>
+  </div>
+  <aside class="card stack detail" aria-label="Order details">
+    {% if sel %}
+    <div class="row between"><h2>{{ sel.number }}</h2>{{ m.badge(sel.status) }}</div>
+    <div class="stack small">
+      <div class="row between"><span class="muted">Customer</span><span>{{ sel.user.full_name }}</span></div>
+      <div class="row between"><span class="muted">Provider</span><span>{{ sel.provider.name }}</span></div>
+      <div class="row between"><span class="muted">Service</span><span>{{ m.kind(sel.service) }}</span></div>
+      <div class="row between"><span class="muted">Placed</span><span>{{ sel.created_at|dt }}</span></div>
+      {% for i in sel.items %}<div class="row between"><span>{{ i.quantity }} × {{ i.description }}</span><span class="num">{{ i.line_total|sar(2) }}</span></div>{% endfor %}
+      <div class="row between"><strong>Total</strong><strong class="num">{{ sel.total|sar(2) }}</strong></div>
+    </div>
+    {% for pay in sel.payments %}
+    <div class="panel stack small" style="gap:4px"><strong>Payment record</strong><span>Transaction: <span class="num">{{ pay.gateway_txn_id or '—' }}</span></span><span>Method: {{ pay.method_label }}</span>
+      <span>3-D Secure: {{ 'OTP verified by bank' if pay.three_ds and pay.status != 'failed' else 'not required' if not pay.three_ds else 'failed' }}</span><span>Card data stored: no (token only)</span><span>Status: {{ m.badge(pay.status) }}</span>
+      {% if pay.failure_reason %}<span style="color:var(--bad)">{{ pay.failure_reason }}</span>{% endif %}</div>
+    {% endfor %}
+    <ol class="steps">{% for h in sel.history %}<li class="done">{{ m.STATUS_LABEL.get(h.status, h.status) }} · {{ h.changed_at|dt('%H:%M') }}</li>{% endfor %}</ol>
+    {% if sel.status not in ('refunded','cancelled','failed') and sel.payments|selectattr('status','equalto','approved')|list %}
+    <form method="post" class="stack">{{ m.csrf() }}<input type="hidden" name="order" value="{{ sel.id }}">
+      <label for="reason" class="label">Refund reason</label><input class="input" id="reason" name="reason" placeholder="e.g. Late delivery">
+      <button class="btn btn-danger" data-confirm="Refund {{ sel.total|sar(2) }} to the customer's wallet? This cannot be undone.">Refund {{ sel.total|sar(2) }}</button></form>
+    {% endif %}
+    {% else %}<div class="empty small">Select an order to see its payment record.</div>{% endif %}
+  </aside>
+</div>
+{% endblock %}

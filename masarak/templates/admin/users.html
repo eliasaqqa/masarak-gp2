@@ -1,0 +1,27 @@
+{% extends "layout_admin.html" %}
+{% block page_title %}Users{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Users</h1><p class="muted small">Customers, provider staff and admins · role-based access</p></div></div>
+<form class="toolbar" method="get">
+  <label class="search" for="q">{{ m.icon('search', 18) }}<input id="q" name="q" type="search" value="{{ q }}" placeholder="Search by name, email or phone"></label>
+  <label class="sr-only" for="role">Role</label><select class="select" id="role" name="role" onchange="this.form.submit()"><option value="">All roles</option>{% for r in ('customer','provider_staff','admin') %}<option value="{{ r }}" {% if r == role %}selected{% endif %}>{{ r.replace('_', ' ')|capitalize }}</option>{% endfor %}</select>
+  <label class="sr-only" for="status">Status</label><select class="select" id="status" name="status" onchange="this.form.submit()"><option value="">All statuses</option><option value="active" {% if status == 'active' %}selected{% endif %}>Active</option><option value="suspended" {% if status == 'suspended' %}selected{% endif %}>Suspended</option></select>
+  <button class="btn">Search</button>
+</form>
+<div class="table-wrap"><table class="table">
+  <thead><tr><th>Name</th><th>Email / phone</th><th>Role</th><th>Joined</th><th class="t-end">Orders</th><th>Status</th><th class="t-end">Actions</th></tr></thead>
+  <tbody>
+  {% for u in page.items %}
+  <tr><td><strong>{{ u.full_name }}</strong></td><td>{{ u.email }}<br><span class="xs muted">{{ u.phone }}</span></td>
+    <td><form method="post" class="inline">{{ m.csrf() }}<input type="hidden" name="user" value="{{ u.id }}"><label class="sr-only" for="r{{ u.id }}">Role</label>
+      <select class="select" id="r{{ u.id }}" name="role" style="min-height:36px;width:auto" onchange="this.form.submit()" {% if u.id == current_user.id %}disabled{% endif %}>{% for r in ('customer','provider_staff','admin') %}<option value="{{ r }}" {% if r == u.role %}selected{% endif %}>{{ r.replace('_', ' ')|capitalize }}</option>{% endfor %}</select></form></td>
+    <td>{{ u.created_at|dt('%d %b %Y') }}</td><td class="t-end">{{ counts.get(u.id, 0) }}</td><td>{{ m.badge(u.status) }}</td>
+    <td class="t-end">{% if u.id != current_user.id %}<form method="post" class="inline">{{ m.csrf() }}<input type="hidden" name="user" value="{{ u.id }}">
+      {% if u.status == 'active' %}<button class="btn btn-sm btn-danger" name="status" value="suspended" data-confirm="Suspend {{ u.full_name }}? They will not be able to sign in.">Suspend</button>
+      {% else %}<button class="btn btn-sm" name="status" value="active">Reactivate</button>{% endif %}</form>{% else %}<span class="xs muted">You</span>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="7"><div class="empty">No users match these filters.</div></td></tr>{% endfor %}
+  </tbody></table></div>
+<div class="pager"><span>Page {{ page.page }} of {{ page.pages or 1 }} · {{ page.total }} users</span><span class="row">
+  {% if page.has_prev %}<a class="btn btn-sm" href="{{ url_for('admin.users', q=q, role=role, status=status, page=page.prev_num) }}">Previous</a>{% endif %}
+  {% if page.has_next %}<a class="btn btn-sm" href="{{ url_for('admin.users', q=q, role=role, status=status, page=page.next_num) }}">Next</a>{% endif %}</span></div>
+{% endblock %}

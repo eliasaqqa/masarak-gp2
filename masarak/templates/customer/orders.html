@@ -1,0 +1,21 @@
+{% extends "layout_app.html" %}
+{% block page_title %}Orders{% endblock %}
+{% block content %}
+<h1>Orders</h1>
+<div class="segmented" style="align-self:flex-start">
+  <a href="{{ url_for('customer.orders', tab='active') }}"><button type="button" tabindex="-1" aria-pressed="{{ 'true' if tab == 'active' else 'false' }}">Active ({{ n_active }})</button></a>
+  <a href="{{ url_for('customer.orders', tab='past') }}"><button type="button" tabindex="-1" aria-pressed="{{ 'true' if tab == 'past' else 'false' }}">Past</button></a>
+</div>
+<div class="grid">
+  {% for o in rows %}{% set pr = prog[o.id] %}
+  <article class="card stack">
+    <div class="row between"><div class="stack" style="gap:0"><span class="xs muted">{{ m.kind(o.service) }} · {{ o.number }}</span><strong>{{ o.provider.name }}</strong></div>{{ m.badge(o.status) }}</div>
+    {% if pr.active and pr.step >= 0 %}<div class="bar"><span style="width:{{ ((pr.step + 1) / pr.steps|length * 100)|round }}%"></span></div>{% endif %}
+    <div class="row between small"><span class="muted">{{ o.created_at|dt }}</span><span class="price">{{ o.total|sar(2) }}</span></div>
+    <a class="btn btn-sm {{ 'btn-primary' if pr.active }}" href="{{ url_for('customer.order', number=o.number) }}">{{ 'Track' if pr.active else 'Details & receipt' }}</a>
+  </article>
+  {% else %}
+  <div class="empty">{{ m.icon('orders', 36) }}<p>{{ 'No active orders.' if tab == 'active' else 'No past orders yet.' }}</p><a class="btn btn-primary" href="{{ url_for('customer.home') }}">Start an order</a></div>
+  {% endfor %}
+</div>
+{% endblock %}

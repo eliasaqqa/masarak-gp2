@@ -1,0 +1,56 @@
+{% extends "layout_admin.html" %}
+{% block page_title %}Web scraping{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Web scraping</h1><p class="muted small">HungerStation (restaurants) and Ninja (grocery) · robots.txt obeyed · {{ '{:,}'.format(total_items) }} items collected</p></div></div>
+
+<div class="panels">
+{% for s in sources %}
+  <section class="card stack" id="src-{{ s.code }}">
+    <div class="row between" style="flex-wrap:wrap;gap:8px"><h2 class="row" style="gap:8px"><span class="src-badge src-{{ s.code }}">{{ s.kind }}</span>{{ s.name }}</h2>
+      {% if s.enabled %}<span class="badge badge-good">On</span>{% elif not s.terms_reviewed %}<span class="badge badge-warn">Terms not reviewed</span>{% else %}<span class="badge badge-neutral">Off</span>{% endif %}</div>
+    {% if s.notes %}<p class="small muted">{{ s.notes }}</p>{% endif %}
+    <form method="post" action="{{ url_for('admin.scraping_save', code=s.code) }}" class="stack">{{ m.csrf() }}
+      <div class="field"><label for="base-{{ s.code }}">Site address</label><input class="input" id="base-{{ s.code }}" name="base_url" value="{{ s.base_url }}"></div>
+      <div class="field"><label for="urls-{{ s.code }}">Pages to read (one URL per line) · {{ s.urls|length }}</label><textarea class="input" id="urls-{{ s.code }}" name="urls" rows="4">{{ s.urls|join('\n') }}</textarea></div>
+      <div class="field"><label for="list-{{ s.code }}">Listing pages to discover more pages from (optional)</label><textarea class="input" id="list-{{ s.code }}" name="listing_urls" rows="2">{{ s.listing_urls|join('\n') }}</textarea></div>
+      <label class="check small"><span>I reviewed {{ s.name }}'s terms of use and robots.txt for these pages</span><input type="checkbox" name="terms_reviewed" value="1" {% if s.terms_reviewed %}checked{% endif %}></label>
+      <label class="check small"><span>Source switched on</span><input type="checkbox" name="enabled" value="1" {% if s.enabled %}checked{% endif %}></label>
+      <label class="check small"><span>Use for live search on customer pages</span><input type="checkbox" name="live_search" value="1" {% if s.live_search %}checked{% endif %}></label>
+      <div class="row-wrap"><button class="btn btn-primary btn-sm">Save</button>
+        <button type="button" class="btn btn-sm" data-run="{{ url_for('admin.scraping_run', code=s.code) }}" {% if not s.enabled %}disabled title="Switch the source on first"{% endif %}>Run now</button>
+        <span class="small muted" data-run-status></span></div>
+    </form>
+    <details><summary class="small" style="cursor:pointer;font-weight:600">Test one page (nothing is saved)</summary>
+      <form class="stack" data-test="{{ url_for('admin.scraping_test') }}" style="margin-top:10px">
+        <input type="hidden" name="source" value="{{ s.code }}">
+        <label class="sr-only" for="t-{{ s.code }}">Page URL</label><input class="input" id="t-{{ s.code }}" name="url" placeholder="{{ s.urls[0] if s.urls else s.base_url ~ '/…' }}" value="{{ s.urls[0] if s.urls else '' }}">
+        <button class="btn btn-sm">Read page</button><div data-test-out class="small"></div>
+      </form></details>
+  </section>
+{% endfor %}
+</div>
+
+<section class="card stack"><h2>Recent runs</h2>
+  <div class="table-wrap" style="border:0"><table class="table"><thead><tr><th>Started</th><th>Source</th><th>Trigger</th><th>Query</th><th class="t-end">Pages</th><th class="t-end">Items</th><th>Status</th><th>Message</th></tr></thead><tbody>
+  {% for r in runs %}<tr><td>{{ r.started_at|dt('%d %b · %H:%M:%S') }}</td><td>{{ r.source.name }}</td><td>{{ r.trigger }}</td><td>{{ r.search_query or '—' }}</td><td class="t-end">{{ r.pages_done }}/{{ r.pages_total }}</td><td class="t-end">{{ r.records }}</td><td>{{ m.badge(r.status) }}</td>
+    <td class="xs" style="white-space:normal;max-width:360px;color:var(--muted)">{{ (r.message or '')[:220] }}</td></tr>
+  {% else %}<tr><td colspan="8"><div class="empty small">No runs yet. Review a source's terms, switch it on, then press Run now.</div></td></tr>{% endfor %}
+  </tbody></table></div></section>
+
+<section class="card stack" id="matches"><h2>Grocery matches to confirm</h2><p class="small muted">Ninja products with a fuzzy-match score between 0.70 and 0.90. Confirmed matches update the Ninja price in the comparison.</p>
+  {% for it in pending %}
+  <form method="post" action="{{ url_for('admin.scraping_match', item_id=it.id) }}" class="panel row-wrap">{{ m.csrf() }}
+    <span class="grow small" style="min-width:220px">“{{ it.name }}” ↔ “{{ it.product.name if it.product else '—' }}”</span><span class="xs muted num">score {{ '%.2f'|format(it.match_score|float) }} · {{ it.price|sar(2) }}</span>
+    <button class="btn btn-sm btn-primary" name="decision" value="same">Same</button><button class="btn btn-sm" name="decision" value="different">Different</button></form>
+  {% else %}<div class="empty small">Nothing to review.</div>{% endfor %}
+</section>
+
+<section class="card stack"><div class="row between"><h2>Latest scraped items</h2>
+  <div class="row-wrap">{% for k, label in [('', 'All'), ('restaurant', 'HungerStation'), ('grocery', 'Ninja')] %}<a class="chip {{ 'active' if k == kind }}" href="{{ url_for('admin.scraping', kind=k) }}">{{ label }}</a>{% endfor %}</div></div>
+  <div class="table-wrap" style="border:0"><table class="table"><thead><tr><th>Item</th><th>Vendor</th><th>Matched</th><th class="t-end">Price</th><th>Read at</th><th>Page</th></tr></thead><tbody>
+  {% for it in items %}<tr><td>{{ it.name }}{% if it.category %}<br><span class="xs muted">{{ it.category }}</span>{% endif %}</td><td>{{ it.vendor }}</td><td class="small">{{ it.dish_key or (it.product.name if it.product else '—') }}{% if it.match_status not in ('none',) %} <span class="xs muted">({{ it.match_status }})</span>{% endif %}</td>
+    <td class="t-end">{{ it.price|sar(2) }}</td><td>{{ it.scraped_at|dt('%d %b · %H:%M') }}</td><td><a href="{{ it.url }}" target="_blank" rel="noopener">Open</a></td></tr>
+  {% else %}<tr><td colspan="6"><div class="empty small">No items yet.</div></td></tr>{% endfor %}
+  </tbody></table></div></section>
+{% endblock %}
+{% block page_scripts %}<script>Masarak.adminScraping();</script>{% endblock %}

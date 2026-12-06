@@ -1,0 +1,25 @@
+{% extends "layout_app.html" %}
+{% block page_title %}Wallet{% endblock %}
+{% block content %}
+<h1>Wallet</h1>
+<div class="two-col">
+  <div class="stack">
+    <div class="wallet-hero"><span class="small">Masarak balance</span><span class="amount">{{ w.balance|sar(2) }}</span></div>
+    <h2>Transactions</h2>
+    <div class="list">
+      {% for t in w.txns[:25] %}<div class="list-row"><span class="grow"><strong class="small">{{ t.description }}</strong><br><span class="xs muted">{{ t.created_at|dt }}</span></span><span class="price small" style="color:{{ 'var(--good)' if t.amount > 0 else 'var(--ink)' }}">{{ '+' if t.amount > 0 else '−' }} {{ t.amount|abs|sar(2) }}</span></div>
+      {% else %}<div class="empty small">No transactions yet.</div>{% endfor %}
+    </div>
+  </div>
+  <div class="stack sticky-col">
+    <form method="post" class="card stack">{{ m.csrf() }}
+      <h2>Top up</h2>
+      <div class="row-wrap">{% for a in (50, 100, 200, 500) %}<button type="button" class="chip" onclick="document.getElementById('amount').value={{ a }}">SAR {{ a }}</button>{% endfor %}</div>
+      <div class="field"><label for="amount">Amount (SAR)</label><input class="input num" id="amount" name="amount" type="number" min="10" max="5000" value="100"></div>
+      <div class="field"><label for="method">Card</label><select class="select" id="method" name="method">{% for c in cards %}<option value="card:{{ c.id }}">{{ c.label }}</option>{% endfor %}</select></div>
+      <button class="btn btn-primary">Continue</button>
+    </form>
+    <div class="note note-brand">{{ m.icon('shield', 20) }}<span>Cards are kept as tokens by the payment gateway, never as full numbers.</span></div>
+  </div>
+</div>
+{% endblock %}

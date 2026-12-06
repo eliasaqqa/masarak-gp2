@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block body %}
+<div class="auth">
+  <section class="auth-hero">
+    <span class="logo"><img src="{{ url_for('static', filename='images/logo.jpeg') }}" alt="Masarak" style="height: 55px; width: auto; object-fit: contain;">Masarak</span>
+    <div class="stack">
+      <h1>Rides, food, groceries and hotels in one app</h1>
+      <p>Compare prices across providers in Riyadh, including live prices from HungerStation and Ninja, and get suggestions that fit you.</p>
+    </div>
+  </section>
+  <section class="auth-panel">
+    <div class="auth-form">
+      {{ m.flashes() }}
+      {% block form %}{% endblock %}
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "layout_app.html" %}
+{% set back = url_for('customer.home') %}
+{% block page_title %}Food delivery{% endblock %}
+{% block content %}
+<div class="stack" style="gap:4px">
+  <h1>What would you like to eat?</h1>
+  <p class="muted small">The same dish compared across restaurants, delivery fee included, plus live prices from HungerStation.</p>
+</div>
+<div class="row-wrap" role="group" aria-label="Dish">
+  {% for d in dishes %}<a class="chip {% if d.key == dish %}active{% endif %}" href="{{ url_for('customer.food', dish=d.key, sort=sort) }}">{{ d.name }}</a>{% endfor %}
+</div>
+<div class="row between" style="flex-wrap:wrap">
+  <div class="segmented" role="group" aria-label="Sort by">
+    {% for k, label in [('value','Best value'),('cheapest','Cheapest'),('fastest','Fastest'),('rating','Top rated')] %}
+    <a href="{{ url_for('customer.food', dish=dish, sort=k) }}" style="text-decoration:none"><button type="button" aria-pressed="{{ 'true' if k == sort else 'false' }}" tabindex="-1">{{ label }}</button></a>
+    {% endfor %}
+  </div>
+  <span class="small muted">{{ offers|length }} Masarak restaurants</span>
+</div>
+
+<div class="grid-wide">
+  {% for o in offers %}
+  <a class="card card-link stack {% if best and o.restaurant.id == best.restaurant.id %}selected{% endif %}" href="{{ url_for('customer.restaurant', rid=o.restaurant.id) }}">
+    {% if best and o.restaurant.id == best.restaurant.id %}<div class="row between"><span class="badge badge-brand">AI pick · best value</span><span class="small muted num">Match {{ o.score }}%</span></div>{% endif %}
+    <div class="offer">{{ m.thumb(o.restaurant.name, o.restaurant.tint) }}
+      <div class="grow stack" style="gap:2px"><strong>{{ o.restaurant.name }}</strong>
+        <span class="small muted">{{ m.stars(o.rating) }} · {{ '%.1f'|format(o.distance) }} km · {{ o.eta }} min</span>
+        <span class="small">{% if o.restaurant.delivery_fee|float %}Delivery {{ o.restaurant.delivery_fee|sar }}{% else %}<span style="color:var(--good);font-weight:600">Free delivery</span>{% endif %}</span></div>
+      <div class="right"><div class="price" style="font-size:var(--fs-lg)">{{ o.price|sar }}</div><div class="xs muted">total {{ o.total|sar }}</div></div>
+    </div>
+  </a>
+  {% else %}<div class="empty">No Masarak restaurant serves this dish right now.</div>{% endfor %}
+</div>
+
+<section class="live-panel" id="live" data-kind="restaurant" data-query="{{ dish_name }}">
+  <div class="row between" style="flex-wrap:wrap"><h2 class="row" style="gap:8px"><span class="live-dot" aria-hidden="true"></span>Live on HungerStation: “{{ dish_name }}”</h2><span class="small muted" id="liveStatus">Checking…</span></div>
+  <div class="table-wrap" id="liveTable" hidden><table class="table"><thead><tr><th>Item</th><th>Restaurant</th><th class="t-end">Price</th><th>Source</th></tr></thead><tbody></tbody></table></div>
+  <p class="xs muted">Prices read from public HungerStation pages that robots.txt allows, cached for a few minutes. Delivery fees on HungerStation are not included.</p>
+</section>
+
+<section class="stack"><h2>All restaurants</h2><div class="grid">
+  {% for r in restaurants %}<a class="card card-link offer" href="{{ url_for('customer.restaurant', rid=r.id) }}">{{ m.thumb(r.name, r.tint, 52) }}<span class="grow"><strong>{{ r.name }}</strong><br><span class="small muted">{{ r.cuisine }} · {{ m.stars(r.rating) }}</span></span></a>{% endfor %}
+</div></section>
+{% endblock %}
+{% block scripts %}<script>Masarak.livePrices(document.getElementById("live"));</script>{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "layout_app.html" %}
+{% set back = url_for('customer.home') %}
+{% block page_title %}Book a ride{% endblock %}
+{% block head %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">{% endblock %}
+{% block content %}
+<div class="ride-layout">
+  <div id="map" class="map tall" role="img" aria-label="Map of your route" {% if a %}data-a="{{ a.lat }},{{ a.lng }}" data-b="{{ b.lat }},{{ b.lng }}"{% endif %}></div>
+  <div class="stack">
+    <form class="card stack" method="get" id="rideForm">
+      <div class="field"><label for="from">Pickup</label><select class="select" id="from" name="from" onchange="this.form.submit()">{% for p in places %}<option value="{{ p.code }}" {% if p.code == frm %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="to">Destination</label><select class="select" id="to" name="to" onchange="this.form.submit()">{% for p in places %}<option value="{{ p.code }}" {% if p.code == to %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="when">Pickup time (leave empty for now)</label><input class="input" type="datetime-local" id="when" name="when" value="{{ when }}" onchange="this.form.submit()"></div>
+    </form>
+    {% if error %}<p class="error">{{ error }}</p>{% else %}
+    <div class="row between"><h2>Compare offers</h2><span class="small muted num">{{ quotes[0].km }} km · ~{{ quotes[0].minutes }} min{% if quotes[0].surge > 1 %} · peak hours ×1.2{% endif %}</span></div>
+    <form method="post" class="stack">{{ m.csrf() }}
+      <input type="hidden" name="from" value="{{ frm }}"><input type="hidden" name="to" value="{{ to }}"><input type="hidden" name="when" value="{{ when }}">
+      {% for q in quotes %}
+      <label class="radio-card"><input type="radio" name="pick" value="{{ q.provider.id }}" {% if q.provider.id == pick %}checked{% endif %}>
+        <span class="grow stack" style="gap:2px"><strong>{{ q.provider.name }} · {{ q.provider.vehicle_class }}</strong><span class="small muted">Arrives in {{ q.eta }} min · {{ m.stars(q.rating) }}</span></span>
+        <span class="stack" style="gap:0;align-items:flex-end"><span class="price" style="font-size:var(--fs-lg)">{{ q.price|sar }}</span>
+          {% if loop.first %}<span class="xs" style="color:var(--good);font-weight:700">Cheapest</span>{% elif best and q.provider.id == best.provider.id %}<span class="xs" style="color:var(--brand);font-weight:700">Best value</span>{% endif %}</span></label>
+      {% endfor %}
+      <button class="btn btn-primary btn-block">Confirm ride</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script>Masarak.routeMap(document.getElementById("map"));</script>{% endblock %}

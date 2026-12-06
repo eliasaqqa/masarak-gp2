@@ -1,0 +1,70 @@
+{% extends "layout_app.html" %}
+{% block page_title %}Home{% endblock %}
+{% block content %}
+<div class="hello">
+  <div class="stack" style="gap:4px">
+    <details>
+      <summary class="link-btn row small" style="text-decoration:none;gap:6px;list-style:none;cursor:pointer">{{ m.icon('pin', 18) }}<span>{{ home.name }}</span></summary>
+      <form method="post" action="{{ url_for('customer.set_location') }}" class="card stack" style="margin-top:8px;max-width:360px">
+        {{ m.csrf() }}
+        <label for="place" class="label">Your location</label>
+        <select class="select" id="place" name="place">{% for p in places %}<option value="{{ p.code }}" {% if p.id == home.id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select>
+        <button class="btn btn-primary">Save</button>
+      </form>
+    </details>
+    <h1>{{ greeting }}, {{ current_user.first_name }}</h1>
+  </div>
+</div>
+
+<div class="stack" style="gap:0">
+  <label class="search" for="q">{{ m.icon('search') }}<input id="q" type="search" autocomplete="off" placeholder="Search rides, food, groceries, hotels"></label>
+  <div id="results" class="card search-results" style="padding:0;overflow:hidden;margin-top:6px" hidden></div>
+</div>
+
+<nav class="services" aria-label="Services">
+  <a class="service" href="{{ url_for('customer.ride') }}"><span class="tile tile-ride">{{ m.icon('car', 28) }}</span>Rides</a>
+  <a class="service" href="{{ url_for('customer.food') }}"><span class="tile tile-food">{{ m.icon('food', 28) }}</span>Food</a>
+  <a class="service" href="{{ url_for('customer.grocery') }}"><span class="tile tile-grocery">{{ m.icon('cart', 28) }}</span>Grocery</a>
+  <a class="service" href="{{ url_for('customer.hotels') }}"><span class="tile tile-hotel">{{ m.icon('bed', 28) }}</span>Hotels</a>
+</nav>
+
+{% if active %}
+<section class="stack"><h2>In progress</h2>
+  {% for o in active %}
+  <a class="card card-link row" href="{{ url_for('customer.order', number=o.number) }}"><span class="grow"><strong>{{ o.provider.name }}</strong><br><span class="small muted">{{ m.kind(o.service) }} · {{ o.number }}</span></span>{{ m.badge(o.status) }}</a>
+  {% endfor %}
+</section>
+{% endif %}
+
+<a class="ai-banner" href="{{ url_for('customer.assistant') }}">{{ m.icon('spark', 28) }}
+  <span class="grow"><strong>Ask Masarak AI</strong><br><span class="small">“Cheapest ride to the airport?”</span></span>{{ m.icon('next', 20) }}</a>
+
+<section class="stack">
+  <div class="row between"><h2>Recommended for you</h2><a class="small" href="{{ url_for('customer.food') }}">See all</a></div>
+  <div class="hscroll">
+    {% for r in recs %}
+    <a class="card card-link rec-card" href="{{ url_for('customer.restaurant', rid=r.restaurant.id) }}">
+      <div class="cover" style="background:{{ r.restaurant.tint }}"><span class="badge">{{ r.reason }}</span></div>
+      <div class="body"><div class="row between"><strong>{{ r.restaurant.name }}</strong><span class="badge badge-brand num">{{ r.score }}%</span></div>
+      <span class="small muted">{{ m.stars(r.rating) }} · {{ '%.1f'|format(r.distance) }} km · from {{ r.min_price|sar }}</span></div>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+<div class="grid-2">
+  <section class="card stack">
+    <div class="row between"><h2>Your grocery basket</h2><span class="badge badge-info">{{ basket.count }} items</span></div>
+    {% set best = basket.stores[0] %}
+    <p class="muted small">Cheapest at {{ best.store.name }} · includes delivery</p>
+    <div class="row between"><span class="price" style="font-size:var(--fs-xl)">{{ best.total|sar(2) }}</span><a class="btn btn-sm" href="{{ url_for('customer.grocery') }}">Compare stores</a></div>
+  </section>
+  <section class="card stack">
+    <div class="row between"><h2>Hotels near you</h2><a class="small" href="{{ url_for('customer.hotels') }}">See all</a></div>
+    <div class="list" style="border:0">
+      {% for h in hotels %}<a class="list-row" href="{{ url_for('customer.hotels') }}" style="padding-inline:0"><span class="grow"><strong>{{ h.hotel.name }}</strong><br><span class="small muted">{{ m.stars(h.rating) }} · {{ h.hotel.area }}</span></span><span class="price">{{ h.price|sar }}</span></a>{% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script>Masarak.homeSearch();</script>{% endblock %}

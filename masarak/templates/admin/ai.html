@@ -1,0 +1,26 @@
+{% extends "layout_admin.html" %}
+{% block page_title %}AI recommendations{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>AI recommendations</h1><p class="muted small">Score = wL·Location + wP·Price + wU·Preference + wR·Rating · the weights rank results in the customer app</p></div></div>
+<section class="card stack"><h2>Models</h2>
+  <form method="post" class="table-wrap" style="border:0">{{ m.csrf() }}<table class="table"><thead><tr><th>Live</th><th>Model</th><th class="t-end">Precision@10</th><th class="t-end">Recall@10</th><th class="t-end">NDCG@10</th></tr></thead><tbody>
+    {% for md in models %}<tr><td><button class="btn btn-sm {{ 'btn-primary' if md.is_live }}" name="model" value="{{ md.code }}" {% if md.is_live %}disabled{% endif %}>{{ 'Live' if md.is_live else 'Make live' }}</button></td><td><strong>{{ md.code }}</strong> · {{ md.name }}</td>
+      <td class="t-end muted">{{ md.precision_at_10 or '—' }}</td><td class="t-end muted">{{ md.recall_at_10 or '—' }}</td><td class="t-end muted">{{ md.ndcg_at_10 or '—' }}</td></tr>{% endfor %}
+  </tbody></table></form>
+  <p class="xs muted">Metrics appear after the evaluation script runs on the GP2 test set.</p>
+</section>
+<div class="panels">
+  <form method="post" class="card stack">{{ m.csrf() }}<h2>Baseline weights</h2><p class="small muted">Weights are normalised to sum to 1.00 when saved.</p>
+    {% for k, label in [('loc','Location match'),('price','Price suitability'),('pref','User preference match'),('rating','Service rating')] %}
+    <div class="weight-row"><label for="w-{{ k }}"><span>{{ label }}</span><span class="num" id="wv-{{ k }}">{{ '%.2f'|format(weights[k]) }}</span></label>
+      <input type="range" id="w-{{ k }}" name="{{ k }}" min="0" max="1" step="0.01" value="{{ weights[k] }}" oninput="document.getElementById('wv-{{ k }}').textContent=Number(this.value).toFixed(2)"></div>
+    {% endfor %}
+    <button class="btn btn-primary">Save weights</button>
+  </form>
+  <section class="card stack"><h2>Current ranking for “kabsa”</h2>
+    <ol class="stack" style="margin:0;padding-inline-start:20px">{% for o in preview %}<li><div class="row between small"><span>{{ o.restaurant.name }} · {{ o.total|sar }} · ★ {{ o.rating }}</span><span class="badge badge-brand num">{{ o.score }}%</span></div></li>{% endfor %}</ol>
+    <h3 style="margin-top:8px">Weight history</h3>
+    <div class="stack xs muted">{% for h in history %}<span>{{ h.created_at|dt }} · {{ h.w_location }} / {{ h.w_price }} / {{ h.w_preference }} / {{ h.w_rating }}{% if h.is_active %} · active{% endif %}</span>{% endfor %}</div>
+  </section>
+</div>
+{% endblock %}

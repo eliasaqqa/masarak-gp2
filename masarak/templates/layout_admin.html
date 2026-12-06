@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% set nav = [('admin.dashboard','chart','Overview'),('admin.users','users','Users'),('admin.providers','store','Providers'),('admin.orders','receipt','Orders & payments'),
+              ('admin.scraping','globe','Web scraping'),('admin.ai','cpu','AI recommendations'),('admin.audit_log','list','Audit log')] %}
+{% block title %}{% block page_title %}{% endblock %} · Masarak Admin{% endblock %}
+{% block body %}
+<div class="admin">
+  <nav class="a-side" id="side" aria-label="Admin">
+    <div class="logo"><img src="{{ url_for('static', filename='images/logo.jpeg') }}" alt="Masarak" style="height: 45px; width: auto; object-fit: contain;">Masarak <small>Admin</small></div>
+    {% for ep, ic, label in nav %}<a href="{{ url_for(ep) }}" {% if request.endpoint == ep %}aria-current="page"{% endif %}>{{ m.icon(ic, 20) }}<span>{{ label }}</span></a>{% endfor %}
+    <div class="foot"><span>Signed in as<br><strong>{{ current_user.email }}</strong></span>
+      <form method="post" action="{{ url_for('auth.logout') }}">{{ m.csrf() }}<button style="width:100%">{{ m.icon('logout', 18) }}Sign out</button></form></div>
+  </nav>
+  <div class="a-scrim" id="scrim" hidden></div>
+  <div class="a-main">
+    <header class="a-top"><button class="icon-btn menu-btn" id="menuBtn" aria-label="Open menu" aria-controls="side" aria-expanded="false">{{ m.icon('menu', 22) }}</button>
+      <span class="crumb">{{ self.page_title() }}</span></header>
+    <main class="a-view" id="view">
+      {{ m.flashes() }}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script>Masarak.adminMenu();</script>{% block page_scripts %}{% endblock %}{% endblock %}

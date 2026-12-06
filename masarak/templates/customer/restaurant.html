@@ -1,0 +1,34 @@
+{% extends "layout_app.html" %}
+{% set back = url_for('customer.food') %}
+{% block page_title %}{{ r.name }}{% endblock %}
+{% block content %}
+<div class="hero-cover" style="background:{{ r.tint }}"><span class="badge" style="background:var(--surface);color:var(--ink)">Listing from OpenStreetMap · menu from the restaurant</span></div>
+<div class="stack" style="gap:4px"><h1>{{ r.name }}</h1>
+  <p class="muted">{{ r.cuisine }} · {{ m.stars(r.rating) }} ({{ '{:,}'.format(r.review_count) }}) · {{ '%.1f'|format(dist) }} km · {{ eta }} min ·
+  {% if r.delivery_fee|float %}Delivery {{ r.delivery_fee|sar }}{% else %}Free delivery{% endif %}</p></div>
+
+{% if conflict %}
+<div class="note note-sand">{{ m.icon('cart', 20) }}<span>Your cart has items from <strong>{{ conflict.provider }}</strong>. Adding an item here starts a new cart.</span></div>
+{% endif %}
+
+<div class="row-wrap">{% for c in cats %}<a class="chip" href="#cat-{{ loop.index }}">{{ c }}</a>{% endfor %}</div>
+{% for c in cats %}
+<section class="stack" id="cat-{{ loop.index }}"><h2>{{ c }}</h2><div class="grid-wide">
+  {% for item in r.menu if item.category == c %}
+  <div class="card menu-item" id="item-{{ item.id }}">
+    <div class="grow stack" style="gap:2px"><strong>{{ item.name }}</strong><span class="small muted">{{ item.description }}</span><span class="price" style="margin-top:4px">{{ item.price|sar }}</span></div>
+    <div class="qty">
+      {% if qty.get(item.id) %}
+      <form method="post" action="{{ url_for('customer.cart_food') }}" class="inline">{{ m.csrf() }}<input type="hidden" name="restaurant" value="{{ r.id }}"><input type="hidden" name="item" value="{{ item.id }}"><input type="hidden" name="delta" value="-1"><button aria-label="Remove one {{ item.name }}">{{ m.icon('minus', 18) }}</button></form>
+      <span>{{ qty[item.id] }}</span>
+      {% endif %}
+      <form method="post" action="{{ url_for('customer.cart_food') }}" class="inline">{{ m.csrf() }}<input type="hidden" name="restaurant" value="{{ r.id }}"><input type="hidden" name="item" value="{{ item.id }}"><input type="hidden" name="delta" value="1">{% if conflict %}<input type="hidden" name="replace" value="1">{% endif %}<button class="add" aria-label="Add {{ item.name }}">{{ m.icon('plus', 18) }}</button></form>
+    </div>
+  </div>
+  {% endfor %}
+</div></section>
+{% endfor %}
+{% if totals %}
+<div class="cart-bar"><a href="{{ url_for('customer.checkout') }}"><span class="row" style="gap:0"><span class="n">{{ totals.count }}</span>View cart</span><span class="num">{{ totals.subtotal|sar }}</span></a></div>
+{% endif %}
+{% endblock %}
